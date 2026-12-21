@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja" data-tone="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>開眼 — 99,999筆と、あなたの一筆</title>
+<meta name="description" content="99,999本の筆致だけで、目が開き、洞窟の手形から星月夜までの絵が組み変わっていくWebGL作品。最後の一筆で、竜が絵から抜け出す。">
+<meta name="theme-color" content="#07060a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="開眼 — 99,999筆と、あなたの一筆">
+<meta property="og:description" content="99,999本の筆致でできた絵の中を進む。最後の一筆は、あなたが入れる。">
+<meta property="og:url" content="https://nayuengin.github.io/kaigan/">
+<meta property="og:image" content="https://nayuengin.github.io/kaigan/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M1 16Q16-1 31 16 16 33 1 16' fill='%23f3efe6'/><circle cx='16' cy='16' r='8' fill='%23c8561b'/><circle cx='16' cy='16' r='3.6' fill='%23070609'/></svg>">
+<link rel="preload" href="fonts/antique.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="99,999本の筆致でできた、動く絵"></canvas>
+
+<header>
+  <a href="#me" class="mark">開眼</a>
+  <p class="tally"><span id="count">99,999</span><small> / 100,000 筆</small></p>
+  <button id="sound" type="button" aria-pressed="false">音を出す</button>
+</header>
+
+<main>
+  <section id="me">
+    <h1 id="title" aria-label="開眼"><span>開</span><span>眼</span></h1>
+    <p id="hint">スクロールで絵の中へ。長押しすると、横から見えます。</p>
+  </section>
+  <section id="te"><article class="label">
+    <h2>はじめは、手だった。</h2>
+    <p>岩に掌をあてて、顔料を吹きつける。ここにいた、とだけ伝わる絵。</p>
+    <footer>少なくとも6万7,800年前<br>スラウェシ島沖、ムナ島の手形より</footer>
+  </article></section>
+  <section id="sumi"><article class="label">
+    <h2>描かないところが、霧になる。</h2>
+    <p>松を数本。あとは紙のまま残す。それでも奥に山が見えてくる。</p>
+    <footer>16世紀<br>長谷川等伯「松林図屏風」より</footer>
+  </article></section>
+  <section id="nami"><article class="label">
+    <h2>崩れる寸前で、止める。</h2>
+    <p>波の先が爪になる。目では追えない一瞬を、線がつかまえた。</p>
+    <footer>1831年ごろ<br>葛飾北斎「神奈川沖浪裏」より</footer>
+  </article></section>
+  <section id="hikari"><article class="label">
+    <h2>形より先に、光が届く。</h2>
+    <p>近づくと、ただの絵具。離れると、朝の港。</p>
+    <footer>1872年<br>クロード・モネ「印象・日の出」より</footer>
+  </article></section>
+  <section id="uzu"><article class="label">
+    <h2>夜空を、まわしてしまう。</h2>
+    <p>見えたままでなくていい。筆の向きが、そのまま風になる。</p>
+    <footer>1889年<br>フィンセント・ファン・ゴッホ「星月夜」より</footer>
+  </article></section>
+  <section id="ryu"><article class="label">
+    <h2>瞳だけが、まだない。</h2>
+    <p>入れれば飛び去ってしまうからと、絵師は竜の瞳を描かずにおいた。最後の一筆は、あなたに。</p>
+    <button id="dot" type="button">瞳を入れる</button>
+    <footer>6世紀、梁の絵師・張僧繇の故事<br>「画竜点睛」より</footer>
+  </article></section>
+</main>
+
+<div id="pin" aria-hidden="true"></div>
+<div id="end">
+  <p>10万筆目は、あなたが入れた。<br>竜は、あなたの指す方へ飛ぶ。</p>
+  <button id="again" type="button">もう一度、目をひらく</button>
+  <a href="https://github.com/nayuengin/kaigan">コードを見る</a>
+</div>
+<nav aria-label="絵の一覧"><a href="#me">目</a><a href="#te">手</a><a href="#sumi">墨</a><a href="#nami">波</a><a href="#hikari">光</a><a href="#uzu">渦</a><a href="#ryu">竜</a></nav>
+<p class="nogl-msg">この作品の表示にはWebGL2が必要です。別のブラウザでお試しください。</p>
+</body>
+</html>
