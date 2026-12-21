@@ -1,6 +1,6 @@
 import { BAKE } from './scenes.js';
 import { QUAD_VS, BRUSH_FS, STROKE_VS, STROKE_FS, DOWN_FS, BLUR_FS, FINAL_FS } from './shaders.js';
-import { bodyRadius } from './dragon.js';
+import { build, bodyRadius } from './dragon.js';
 import { createSound } from './audio.js';
 
 const TOTAL = 100000, CLOUD = 26000;             // 99,999 + あなたの1
@@ -76,14 +76,21 @@ const stirTex = tex(GW, GH, gl.RG16F, gl.RG, gl.FLOAT, gl.LINEAR, stirData);
 const spineData = new Float32Array(NODES * 3 * 4);
 const spineTex = tex(NODES, 3, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, spineData);
 let dragonTex = null;
-{ const w = new Worker(new URL('./dragon.js', import.meta.url), { type: 'module' }), n = TOTAL - CLOUD;
-  w.onmessage = ({ data }) => { dragonTex = [data.A, data.B, data.C].map(a => { const b = new Float32Array(320 * Math.ceil(n / 320) * 4); b.set(a); return tex(320, b.length / 1280, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, b); }); w.terminate(); };
-  w.postMessage({ total: n, HS: HEAD, LEN }); }
+{ const n = TOTAL - CLOUD;
+  const upload = ({ A, B, C }) => { dragonTex = [A, B, C].map(a => { const b = new Float32Array(320 * Math.ceil(n / 320) * 4); b.set(a); return tex(320, b.length / 1280, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, b); }); };
+  const here = () => setTimeout(() => dragonTex || upload(build(n, HEAD, LEN, bodyRadius)), 3000); // Worker が使えない環境では目がひらいた後に自前で組む
+  try {
+    const w = new Worker(new URL('./dragon.js', import.meta.url), { type: 'module' });
+    w.onmessage = ({ data }) => { upload(data); w.terminate(); };
+    w.onerror = here;
+    w.postMessage({ total: n, HS: HEAD, LEN });
+  } catch { here(); } }
 
 /* ---------- 画面 ---------- */
 let asp = 1, scale = 1, main, bakes, blooms;
-function resize() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+let vw = 1, vh = 1;
+function resize() {                              // lvh基準なので、URLバーの伸縮では作り直さない
+  const w = vw = canvas.clientWidth, h = vh = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
   const cap = Math.sqrt((coarse ? 1.3e6 : 2.5e6) / (w * h * dpr * dpr)), k = dpr * Math.min(1, cap) * scale;
   canvas.width = Math.max(2, Math.round(w * k)); canvas.height = Math.max(2, Math.round(h * k)); asp = w / h;
   [main, ...(bakes || []), ...(blooms || [])].forEach(t => t && t.free());
@@ -93,12 +100,18 @@ function resize() {
   const q = [canvas.width >> 2, canvas.height >> 2], r = [canvas.width >> 4, canvas.height >> 4];
   blooms = [q, q, r, r].map(([a, b]) => target(Math.max(a, 1), Math.max(b, 1)));
 }
-addEventListener('resize', resize);
+addEventListener('resize', () => {
+  if (canvas.clientWidth === vw && canvas.clientHeight === vh) return;
+  resize(); if (S.awake < 0) wallPose();
+  if (S.at) scrollTo({ top: S.at[0].offsetTop + S.at[1] * S.at[0].offsetHeight - innerHeight / 2, behavior: 'instant' }); // 同じ絵の前に留まる
+});
+canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 /* ---------- 入力 ---------- */
 const S = { t: 0, idx: 0, target: 0, mx: 0, my: 0, px: 0, py: 0, hold: 0, holdV: 0, holding: false, holdDir: 1, open: 0, blink: 9, pupil: .3, awake: -1, eyeFrom: [0, 0, -2], flash: 0, shake: 0, fade: 1, moved: false };
 let pressTimer = 0, pressAt = null;
-const pos = e => { S.px = e.clientX / innerWidth * 2 - 1; S.py = 1 - e.clientY / innerHeight * 2; };
+const pos = e => { S.px = e.clientX / vw * 2 - 1; S.py = 1 - e.clientY / vh * 2; };
 addEventListener('pointermove', e => { pos(e); S.moved = true; if (pressAt && Math.hypot(e.clientX - pressAt[0], e.clientY - pressAt[1]) > 14 && e.pointerType !== 'mouse') endPress(); });
 addEventListener('pointerdown', e => {
   if (e.target.closest('a,button,.label')) return;
@@ -113,10 +126,10 @@ const sections = [...document.querySelectorAll('main > section')];
 function scrollIndex() {
   const y = scrollY + innerHeight * .5; let i = 0;
   while (i < sections.length - 1 && y >= sections[i + 1].offsetTop) i++;
-  const s = sections[i], f = (y - s.offsetTop) / s.offsetHeight;
+  const s = sections[i], f = (y - s.offsetTop) / s.offsetHeight; S.at = [s, f];
   return i + (i === sections.length - 1 ? 0 : ss(.42, 1, f) * 1);
 }
-const atWall = () => S.awake < 0 && Math.abs(S.idx - WALL) < .04 && dragonTex;
+const atWall = () => S.awake < 0 && Math.abs(S.idx - WALL) < .13 && dragonTex;
 
 /* ---------- 竜の背骨 ---------- */
 const V = { add: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], norm: a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); }, cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] };
@@ -193,7 +206,7 @@ function stir(dt, dx, dy) {
   const R = 3.3 * Math.max(1, 1), sp = Math.hypot(dx * asp, dy);
   for (let j = 0, k = 0; j < GH; j++) for (let i = 0; i < GW; i++, k += 2) {
     const X = (i + .5 - mxg) * (asp / (GW / GH)), Y = j + .5 - myg, w = Math.exp(-(X * X + Y * Y) / (R * R));
-    vel[k] += (dx * asp * 20 * w - Y * sp * w * 3.2) * amp; vel[k + 1] += (dy * 20 * w + X * sp * w * 3.2) * amp;
+    vel[k] += (dx * asp * 14 * w - Y * sp * w * 2.6) * amp; vel[k + 1] += (dy * 14 * w + X * sp * w * 2.6) * amp;
     vel[k] += -stirData[k] * 10 * dt; vel[k + 1] += -stirData[k + 1] * 10 * dt;
     const f = Math.exp(-dt * 3.4); vel[k] *= f; vel[k + 1] *= f;
     stirData[k] = clamp(stirData[k] + vel[k] * dt, -.6, .6); stirData[k + 1] = clamp(stirData[k + 1] + vel[k + 1] * dt, -.6, .6);
@@ -208,7 +221,7 @@ function lookAt(e, c) {
 function camera(m, k) {
   const go = -L * (m < 1 ? mix(m * m * (3 - 2 * m), m, .25) : 1);
   const q = reduced ? 0 : 1, sx = (S.mx * .42 + Math.sin(S.t * .23) * .16) * q, sy = (S.my * .24 + Math.sin(S.t * .31 + 1) * .09) * q;
-  const h = S.hold, yaw = h * 1.02 * S.holdDir, pit = h * .30, piv = 8.5, d = piv + h * 3.5;
+  const h = S.hold, yaw = h * .74 * S.holdDir, pit = h * .20, piv = 8.5, d = piv + h * 3.2;
   const e = [Math.sin(yaw) * Math.cos(pit) * d + sx, Math.sin(pit) * d + sy, go - piv + Math.cos(yaw) * Math.cos(pit) * d];
   const j = S.shake * .16; e[0] += Math.sin(S.t * 61) * j; e[1] += Math.sin(S.t * 47 + 2) * j;
   return lookAt(e, [sx * .12, sy * .12, go - piv]);
@@ -231,7 +244,7 @@ function renderGL() {
   bind(stroke, { uCa: bakes[0].t[0], uGa: bakes[0].t[1], uCb: bb.t[0], uGb: bb.t[1], uStir: stirTex, uDA: D[0], uDB: D[1], uDC: D[2], uSpine: spineTex, uBrush: brush.t[0] });
   const dr = r => dragonTex && r.dragon ? 1 : 0;
   gl.uniform1f(u.uAsp, asp); gl.uniform1f(u.uOver, OVER); gl.uniform1f(u.uSize, Math.max(1, .86 / asp) ** -.8); gl.uniform1f(u.uTan, TAN); gl.uniform1f(u.uTime, S.t); gl.uniform1f(u.uMix, m); gl.uniform1f(u.uL, L);
-  gl.uniform1f(u.uAwake, S.idx > 6.5 ? 1 : ss(.95, 1.3, S.awake)); gl.uniform1f(u.uSpin, A.spin); gl.uniform1f(u.uTurb, A.turb); gl.uniform1f(u.uFlash, S.flash);
+  gl.uniform1f(u.uAwake, S.idx > 6.5 ? 1 : ss(.95, 1.3, S.awake)); gl.uniform1f(u.uSpin, reduced ? 0 : A.spin); gl.uniform1f(u.uTurb, reduced ? 0 : A.turb); gl.uniform1f(u.uFlash, S.flash);
   gl.uniform1f(u.uEyeIn, S.awake < 0 ? 0 : clamp(S.awake / .85)); gl.uniform3fv(u.uEyeFrom, S.eyeFrom); gl.uniform3fv(u.uCam, view.e);
   gl.uniform4fv(u.uPa, A.P); gl.uniform4fv(u.uPb, B.P); gl.uniform2f(u.uDr, dr(A), m > 0 ? dr(B) : 0);
   gl.uniformMatrix4fv(u.uView, false, vm); gl.uniformMatrix4fv(u.uProj, false, proj); gl.uniform1i(u.uSeg, SEG); gl.uniform1i(u.uTotal, TOTAL); gl.uniform1i(u.uCloud, CLOUD);
@@ -276,10 +289,11 @@ function frame(now) {
     if (hit(.85)) { S.flash = .9; S.shake = 1; }
     if (hit(4.75)) { S.flash = .8; S.shake = .8; const k = Math.min(asp, 1.8) / 1.78; setTrail([[9 * k, 5, -24], [14 * k, 8, -30], [20 * k, 9, -40], [22 * k, 6, -54], [20 * k, 4, -70]]); }
     if (hit(7.6)) S.flash = .5;
-    S.idx = b < 1.05 ? WALL : b < 4.0 ? WALL + ss(1.05, 2.9, b) : Math.min(8, 7 + ss(4.0, 5.9, b));
+    S.idx = b < 1.05 ? mix(S.idx, WALL, 1 - Math.exp(-dt * 9)) : b < 4.0 ? WALL + ss(1.05, 2.9, b) : Math.min(8, 7 + ss(4.0, 5.9, b));
     if (b > 4.75) { stormT += dt; fly(dt, stormT); }
     if (b > 9 && Math.sin(S.t * .7) * Math.sin(S.t * 1.13 + 2) > .985) S.flash = Math.max(S.flash, .3);
   }
+  if (reduced) S.flash = S.shake = 0;
   spine(S.t, S.awake < 0 ? .10 : S.idx >= 7 ? 1 : .1);
 
   // まぶた・視線・瞳孔
@@ -298,9 +312,9 @@ function frame(now) {
   show(ui.end, ss(8.6, 10, S.awake), 14);
   ui.count.textContent = S.awake > .85 ? '100,000' : '99,999';
   const q = atWall() ? eyeScreen() : null; show(ui.pin, q ? near(WALL) : 0, null);
-  if (q) { ui.pin.style.left = `${(q[0] * .5 + .5) * 100}%`; ui.pin.style.top = `${(.5 - q[1] * .5) * 100}%`; }
+  if (q) { ui.pin.style.left = `${(q[0] * .5 + .5) * vw}px`; ui.pin.style.top = `${(.5 - q[1] * .5) * vh}px`; }
   const cur = Math.round(S.idx); ui.bars.forEach((b, i) => b.toggleAttribute('aria-current', i === Math.min(cur, WALL)));
   sound.update({ idx: S.idx, speed: Math.hypot(S.mx - ox, S.my - oy) / dt, hold: S.hold, storm: stormT, t: S.t });
 }
-resize(); wallPose(); addEventListener('resize', () => S.awake < 0 && wallPose());
+resize(); wallPose();
 requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
