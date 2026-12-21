@@ -224,8 +224,8 @@ float psi(vec2 p){
   float s=p.y*1.0+.10*sin(p.x*2.1+.6)+.05*sin(p.x*4.7+p.y*3.);
   vec2 a=p-vec2(-.05,.42),b=p-vec2(.52,.28);
   s+=.62*exp(-dot(a,a)*7.)-.50*exp(-dot(b,b)*11.);
-  vec2 m=p-vec2(1.22,.66);s+=.42*exp(-dot(m,m)*9.);
-  for(int i=0;i<10;i++){vec2 q=p-ST[i].xy;s+=.20*exp(-dot(q,q)/(ST[i].z*ST[i].z*3.2));}
+  vec2 m=p-vec2(1.22,.66);s+=.66*exp(-dot(m,m)*10.);
+  for(int i=0;i<10;i++){vec2 q=p-ST[i].xy;s+=ST[i].z*3.4*exp(-dot(q,q)/(ST[i].z*ST[i].z*2.4));}
   return s;
 }
 O swirl(vec2 p){
@@ -248,11 +248,12 @@ O swirl(vec2 p){
   for(int i=0;i<3;i++){float fi=float(i),h=h1_-fi*.15+.06*sin(p.x*(3.+fi)+fi*2.);float e=h-p.y;
     if(e>0.){float q=.5+.5*sin(e*46.+fbm(p*4.)*6.);o.c=mix(vec3(.03,.10,.24),vec3(.14,.34,.52),q);o.c=mix(o.c,vec3(.10,.26,.20),.35*fi/2.+.2);o.c=mix(o.c,vec3(.55,.72,.70),ss(.03,.0,e)*.7);
       o.g=0.;o.f=normalize(vec2(1.,.3*cos(p.x*2.3+2.4)+.37*cos(p.x*4.1)));o.d=dep(11.-fi*1.8);o.s=.6;}}
-  for(int i=0;i<10;i++){float a=h1(uint(i)*3u+70u),w=.056+.034*a;vec2 q=(p-vec2(-.42+float(i)*.185+a*.06,-.58-.09*sin(float(i)*1.7)))*.70;
-    float roof=.075-abs(q.x)*.8;bool in_=abs(q.x)<w&&q.y>-.10&&q.y<roof;
-    if(i==4)in_=in_||(abs(q.x)<.012+.02*ss(.36,.0,q.y)&&q.y>0.&&q.y<.40);
-    if(in_){o.c=q.y>0.03?mix(vec3(.10,.12,.24),vec3(.40,.20,.16),a):mix(vec3(.12,.20,.34),vec3(.24,.34,.44),a);o.g=0.;o.d=dep(6.6);o.s=.07;o.f=vec2(1.,.1);
-      if(abs(q.x)<.020&&abs(q.y+.035)<.022){o.c=vec3(1.,.80,.26);o.g=.8;o.s=.03;}}}
+  for(int i=0;i<9;i++){float a=h1(uint(i)*3u+70u),w=.074+.030*a;vec2 q=p-vec2(-.44+float(i)*.205+a*.05,-.60-.10*sin(float(i)*1.7+.4));   // 村
+    float roof=.110-abs(q.x)*1.05;bool st=i==4&&q.y>0.&&q.y<.50&&abs(q.x)<.040*(1.-q.y/.50)+.004;
+    if(st||(abs(q.x)<w&&q.y>-.085&&q.y<roof)){bool rf=q.y>.022;
+      o.c=st?mix(vec3(.20,.30,.46),vec3(.52,.62,.68),step(0.,q.x)):rf?mix(vec3(.46,.17,.11),vec3(.24,.26,.42),step(.5,fract(a*7.3)))*(q.x>0.?1.15:.8):mix(vec3(.17,.27,.42),vec3(.46,.55,.56),a)*(q.x>w*.25?.62:1.1);
+      o.g=0.;o.d=dep(6.6);o.s=.15;o.f=st?vec2(0.,1.):rf?normalize(vec2(1.,q.x>0.?-1.05:1.05)):vec2(.05,1.);
+      if(!st&&!rf&&abs(abs(q.x+w*.2)-.024)<.0125&&abs(q.y+.030)<.021){o.c=vec3(1.,.80,.26);o.g=.8;o.s=.06;}}}
   {float ax=min(uAsp*.62,1.06);float y=(p.y+1.3)/2.05;float wv=.05*sin(p.y*7.+uTime*.7)+.03*sin(p.y*15.-uTime);  // 糸杉
     float w=.25*pow(max(0.,1.-y),.62)*(.75+.35*noise(vec2(p.y*9.,2.)));float dx=p.x+ax-wv*y;
     if(y<1.&&abs(dx)<w){float q=.5+.5*sin(dx*70.+p.y*9.+fbm(p*6.)*5.);o.c=mix(vec3(.02,.05,.06),vec3(.10,.22,.13),q);o.c=mix(o.c,vec3(.34,.24,.10),ss(.85,1.,q)*.7);o.g=0.;o.f=normalize(vec2(-dx*1.4+.30*sin(p.y*9.+uTime),1.));o.d=dep(3.9);o.s=.72;}}

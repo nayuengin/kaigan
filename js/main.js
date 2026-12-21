@@ -202,7 +202,7 @@ sBtn.addEventListener('click', async () => { const on = await sound.toggle(); sB
 
 /* ---------- 描画 ---------- */
 function stir(dt, dx, dy) {
-  const mxg = (S.mx * .5 + .5) * GW, myg = (S.my * .5 + .5) * GH, amp = Math.min(1, dt * 60);
+  const mxg = (S.mx * .5 + .5) * GW, myg = (S.my * .5 + .5) * GH, amp = Math.min(1, dt * 60) * (S.awake < 0 && S.idx > 5.6 ? .28 : S.idx > .6 && S.idx < 1.4 ? .6 : 1); // 瞳を狙う竜と、手の形は崩しすぎない
   const R = 3.3 * Math.max(1, 1), sp = Math.hypot(dx * asp, dy);
   for (let j = 0, k = 0; j < GH; j++) for (let i = 0; i < GW; i++, k += 2) {
     const X = (i + .5 - mxg) * (asp / (GW / GH)), Y = j + .5 - myg, w = Math.exp(-(X * X + Y * Y) / (R * R));
