@@ -147,7 +147,7 @@ export function build(total, HS, LEN, radius) {
   }
   // 尾の房
   for (let k = 0; k < 60; k++) { const a = rnd() * TAU; strand(.992, [0, 0, 0], v.norm([Math.cos(a) * .4, Math.sin(a) * .5, -1]), [0, 0, -.4], .7 + rnd() * 1.1, 13, .4, MAT.mane, .55); }
-  for (let k = 0; k < 30; k++) put(0, S([EYE[0] + .084 + rnd() * .006, EYE[1] + (rnd() - .5) * .07, EYE[2] + .03 + (rnd() - .5) * .03]), v.norm([1, .05, .35]), [0, 1, 0], 0, MAT.pupil, .1);
+  for (let k = 0; k < 40; k++) put(0, S([EYE[0] + .094 + rnd() * .006, EYE[1] + (rnd() - .5) * .05, EYE[2] + .03 + (rnd() - .5) * .025]), v.norm([1, .05, .35]), [0, 1, 0], 0, MAT.pupil, .22);
   // 胴
   while (i < n - 1) {
     const s = rnd() * .995, R = radius(s); if (rnd() > .25 + R * 1.25) continue;

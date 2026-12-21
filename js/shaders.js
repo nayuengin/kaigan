@@ -20,7 +20,7 @@ void main(){float row=floor(vUV.y*8.),u=vUV.x,v=fract(vUV.y*8.)*2.-1.;float s=ro
 export const STROKE_VS = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
 uniform sampler2D uCa,uGa,uCb,uGb,uStir,uDA,uDB,uDC,uSpine;
-uniform float uAsp,uOver,uTan,uTime,uMix,uL,uAwake,uSpin,uTurb,uEyeIn,uFlash;
+uniform float uAsp,uSize,uOver,uTan,uTime,uMix,uL,uAwake,uSpin,uTurb,uEyeIn,uFlash;
 uniform vec4 uPa,uPb;uniform vec2 uDr;uniform vec3 uCam,uEyeFrom;uniform mat4 uView,uProj;uniform int uSeg,uTotal,uCloud;
 out vec3 vCol;out vec2 vUV;flat out vec4 vP;
 ${LIB}
@@ -32,7 +32,8 @@ S paint(sampler2D C,sampler2D G,vec4 P,vec2 uv,vec4 h,float layer){
   S s;vec4 c=textureLod(C,uv,0.),g=textureLod(G,uv,0.);vec2 f=enc(g);
   float ph=fract(uTime*.11*(.6+.8*h.w)+h.x),life=ss(0.,.2,ph)*ss(1.,.8,ph);
   float base=layer<.5?.175:layer<1.5?.080:.040;
-  s.len=base*(.30+1.35*g.w)*P.y*(.7+.6*h.z);s.wid=s.len*(layer<.5?.30:layer<1.5?.27:.27)*(.75+.5*h.y);
+  float z=layer<.5?g.w*(.45+.55*ss(.0,.5,g.w)):g.w;
+  s.len=base*(.20+1.45*z)*P.y*uSize*(.7+.6*h.z);s.wid=s.len*mix(.52,.27,ss(.05,.5,g.w))*(.75+.5*h.y)*P.w;
   vec2 e=enc(textureLod(G,uv+f*s.len*.5/vec2(uAsp,1.)/uOver*.5,0.));
   s.bend=clamp((f.x*e.y-f.y*e.x)*sign(dot(f,e)+.001),-.7,.7);
   float d=3.*pow(8.,clamp(g.z+(h.z-.5)*.035,0.,1.))*(1.-.012*layer);
@@ -67,17 +68,17 @@ S dragon(int j,vec4 h,bool last){
   float th=atan(a.y,a.z)/6.2831853,rs=a.x*150.,row=floor(rs);vec2 cell=vec2(fract(th*18.+mod(row,2.)*.5)-.5,fract(rs));
   float sc=ss(.62,.30,length(cell*vec2(1.,.75)+vec2(0.,-.1)));
   vec3 ik,cl;float gl=0.;
-  if(m==0){ik=mix(vec3(.035),vec3(.62,.52,.33),sc*nl*nl*1.25);cl=pal(a.x,h.x)*mix(.16,1.25,sc)*(.25+.95*nl);gl=.10*sc;}
+  if(m==0){ik=mix(vec3(.035),vec3(.62,.52,.33),sc*nl*nl*1.25);cl=pal(a.x,h.x)*mix(.12,1.3,sc)*(.10+1.25*nl*nl);gl=.12*sc*nl;}
   else if(m==1){float bd=ss(.15,.6,fract(a.x*110.));ik=mix(vec3(.07,.05,.04),vec3(.80,.68,.44),bd);cl=mix(vec3(.30,.10,.04),vec3(1.,.82,.50),bd)*(.45+.6*nl);}
   else if(m==2){ik=mix(vec3(.02),vec3(.36,.28,.16),h.x*.7);cl=mix(pal(a.x,.2),vec3(1.,.36,.10),.55)*(.45+.8*h.x);gl=.25;s.wid*=.7;}
   else if(m==3){ik=mix(vec3(.10,.08,.05),vec3(.70,.58,.36),nl);cl=mix(vec3(.55,.30,.12),vec3(1.,.90,.66),nl);gl=.15;}
-  else if(m==4){ik=mix(vec3(.015),vec3(.30,.24,.15),h.x*h.x);cl=mix(vec3(.90,.16,.05),vec3(1.,.72,.24),h.x);cl=mix(cl,vec3(.12,.52,.55),step(.86,h.y));gl=.22;s.wid*=.62;}
-  else if(m==5){ik=mix(vec3(.03),vec3(.78,.66,.42),pow(nl,2.2));ik*=1.-.85*ss(.55,.95,fr);cl=mix(vec3(.05,.16,.17),vec3(.16,.62,.50),nl);cl=mix(cl,vec3(1.,.78,.32),ss(.62,.95,nl)*.75+.25*step(.8,h.x));}
+  else if(m==4){ik=mix(vec3(.015),vec3(.30,.24,.15),h.x*h.x);cl=mix(vec3(.90,.16,.05),vec3(1.,.72,.24),h.x);cl=mix(cl,vec3(.10,.40,.62),step(.88,h.y));cl*=.45+.75*nl;gl=.20;s.wid*=.62;}
+  else if(m==5){ik=mix(vec3(.03),vec3(.78,.66,.42),pow(nl,2.2));ik*=1.-.85*ss(.55,.95,fr);cl=mix(vec3(.02,.03,.07),vec3(.06,.20,.34),ss(.1,.55,nl));cl=mix(cl,vec3(.80,.46,.12),ss(.45,.80,nl+(h.x-.5)*.30));cl=mix(cl,vec3(1.,.90,.58),ss(.78,1.,nl+(h.y-.5)*.16));cl=mix(cl,vec3(.70,.13,.05),.65*ss(.55,.15,nl)*step(.62,h.y));}
   else if(m==6){ik=vec3(.93,.87,.72);cl=vec3(1.,.96,.86);s.wid*=.8;}
   else if(m==7){ik=vec3(.96,.92,.80);cl=mix(vec3(1.,.86,.36),vec3(1.,.55,.10),h.x);gl=uAwake;}
   else if(m==8){ik=vec3(.01);cl=vec3(.01);s.p+=s.n*.02;}
   else if(m==9){ik=mix(vec3(.05),vec3(.75,.66,.5),nl);cl=mix(vec3(.5,.4,.3),vec3(1.,.95,.84),nl);}
-  else if(m==10){ik=mix(vec3(.10,.02,.01),vec3(.52,.09,.04),nl);cl=mix(vec3(.25,.02,.03),vec3(.95,.18,.10),nl);gl=.1;}
+  else if(m==10){ik=mix(vec3(.10,.02,.01),vec3(.52,.09,.04),nl);cl=mix(vec3(.16,.01,.03),vec3(.74,.10,.07),nl);}
   else{ik=vec3(.03);cl=mix(vec3(.70,.12,.05),vec3(1.,.52,.20),nl);}
   if(m!=8&&m!=7&&m!=6)ik=mix(ik,vec3(.02),ss(.72,.98,fr)*.9);
   cl+=vec3(.28,.45,.75)*pow(fr,3.)*.55+vec3(.75,.82,1.)*uFlash*nl*.6;
@@ -172,7 +173,7 @@ void main(){
   c*=mix(vec3(1.),torch,uFx.x);
   vec3 bl=texture(uB,vUV).rgb*.75+texture(uB2,vUV).rgb*1.1;c+=bl*uFx.y;
   c*=1.-uMat.w*ss(.55,1.9,length(p*vec2(.82,1.05)));
-  c+=uFlash*vec3(.80,.86,1.)*(.55+.45*cov);
+  c=c*(1.+uFlash*1.6)+uFlash*uFlash*vec3(.62,.70,.90)*.55;
   c+=(hash(gl_FragCoord.xy+fract(uTime)*61.)-.5)*.022;
   o=vec4(c*uFade,1.);
 }`;

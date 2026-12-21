@@ -4,7 +4,7 @@ import { bodyRadius } from './dragon.js';
 import { createSound } from './audio.js';
 
 const TOTAL = 100000, CLOUD = 26000;             // 99,999 + あなたの1
-const OVER = 1.28, TAN = 0.5, L = 9.5;           // 画面外の余白 / 画角 / 絵と絵の距離
+const OVER = 1.22, TAN = 0.5, L = 9.5;           // 画面外の余白 / 画角 / 絵と絵の距離
 const LEN = 17, HEAD = 1.75, NODES = 160;
 const $ = s => document.querySelector(s);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -12,13 +12,13 @@ const mix = (a, b, t) => a + (b - a) * t;
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mixA = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
 
-// 部屋ごとの画材。P: 筆の流れ, 大きさ, 混色, -   mat: 厚み, 艶, -, 周辺減光   fx: 松明, 光の滲み   paper: 和紙, 岩, 金箔
+// 部屋ごとの画材。P: 筆の流れ, 大きさ, 混色, 太さ   mat: 厚み, 艶, -, 周辺減光   fx: 松明, 光の滲み   paper: 和紙, 岩, 金箔
 const ROOMS = [
   { scene: 0, bg: [.02, .015, .03], P: [.05, 1.05, .30, 1], mat: [1.15, .42, 0, .55], fx: [0, .9], paper: [0, 0, 0], spin: 2.2, turb: .8 },
   { scene: 1, bg: [.06, .045, .035], P: [.02, 1.05, .16, 1], mat: [.95, .05, 0, .5], fx: [1, .2], paper: [0, 0, 0], spin: -.7, turb: 1.3 },
-  { scene: 2, bg: [.885, .885, .868], P: [.012, 1.0, .05, 1], mat: [.22, .02, 0, .16], fx: [0, 0], paper: [1, 0, 0], spin: 1.1, turb: 1.1 },
-  { scene: 3, bg: [.86, .80, .66], P: [.05, 1.0, .10, 1], mat: [.50, .06, 0, .22], fx: [0, .1], paper: [1, 0, 0], spin: -1.4, turb: 1.0 },
-  { scene: 4, bg: [.55, .48, .52], P: [.035, 1.1, .34, 1], mat: [1.05, .26, 0, .30], fx: [0, .85], paper: [0, 0, 0], spin: 2.6, turb: .8 },
+  { scene: 2, bg: [.885, .885, .868], P: [.012, 1.15, .04, .46], mat: [.22, .02, 0, .16], fx: [0, 0], paper: [1, 0, 0], spin: 1.1, turb: 1.1 },
+  { scene: 3, bg: [.17, .29, .42], P: [.05, 1.0, .10, 1], mat: [.50, .06, 0, .22], fx: [0, .1], paper: [1, 0, 0], spin: -1.4, turb: 1.0 },
+  { scene: 4, bg: [.30, .38, .50], P: [.035, 1.1, .34, 1], mat: [1.05, .26, 0, .30], fx: [0, .85], paper: [0, 0, 0], spin: 2.6, turb: .8 },
   { scene: 5, bg: [.03, .05, .14], P: [.13, 1.12, .24, 1], mat: [1.30, .36, 0, .38], fx: [0, .75], paper: [0, 0, 0], spin: -1.6, turb: 1.2 },
   { scene: 6, bg: [.74, .56, .24], P: [.03, 1.0, .08, 1], mat: [.55, .10, 0, .34], fx: [0, 0], paper: [0, 0, 1], dragon: 1, spin: 2.4, turb: .9 },
   { scene: 0, bg: [.02, .015, .03], P: [.05, 1.05, .30, 1], mat: [1.15, .42, 0, .55], fx: [0, .9], paper: [0, 0, 0], spin: 2.8, turb: 1.3 },
@@ -121,7 +121,7 @@ const atWall = () => S.awake < 0 && Math.abs(S.idx - WALL) < .04 && dragonTex;
 /* ---------- 竜の背骨 ---------- */
 const V = { add: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], norm: a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); }, cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] };
 const STEP = .06;
-const WALLPATH = [[-.9, .1, -5.6], [.7, .75, -6.6], [2.5, 1.35, -7.7], [4.7, 1.1, -8.4], [5.6, -.7, -8.7], [4.2, -2.5, -8.8], [1.3, -2.9, -8.9], [-1.6, -2.3, -9.3], [-4.2, -2.3, -9.8], [-6.0, -.6, -10.2], [-5.2, 1.7, -10.6], [-2.6, 2.9, -11], [.2, 3.3, -11.4], [2.8, 4.2, -11.8]];
+const WALLPATH = [[.38, .72, -5.7], [1.85, 1.12, -6.7], [3.4, 1.45, -7.8], [5.4, 1.0, -8.5], [6.0, -.9, -8.8], [4.6, -2.75, -8.9], [2.0, -3.0, -9.1], [-.2, -1.9, -9.6], [-2.6, -1.0, -10.1], [-5.2, -.7, -10.5], [-6.9, 1.2, -10.8], [-5.2, 3.4, -11.2], [-2.2, 4.0, -11.6], [.8, 4.3, -12]];
 let trail = [], head = { p: [0, 0, 0], d: [0, 0, 1] };
 function catmull(P) {
   const out = []; const g = i => P[clamp(i, 0, P.length - 1)];
@@ -151,9 +151,9 @@ function spine(t, wave) {
 function fly(dt, t) { // t: 嵐に入ってからの秒
   const kx = Math.min(asp, 1.8) / 1.78;
   let g, sp = 5.2, turn = 1.5;
-  if (t < 2.6) { g = [-3.2 * kx, -.2, -3.0]; sp = 11.5; turn = 1.25; }
-  else if (t < 4.6) { g = [-8 * kx, 3.4, -9]; sp = 7; turn = 2.0; }
-  else if (t < 6.8) { g = [3 * kx, 2.4, -13]; sp = 6.2; turn = 1.7; }
+  if (t < 2.2) { g = [-2.3 * kx, -.2, -3.3]; sp = 12.5; turn = 1.35; }
+  else if (t < 3.1) { g = [-5 * kx, 3.4, -10]; sp = 9.5; turn = 4.2; }
+  else if (t < 4.9) { g = [3.2 * kx, 1.0, -10]; sp = 8; turn = 2.6; }
   else {
     const d = 9.5, a = t * .85; // 以後はカーソルを追う
     g = [S.mx * TAN * asp * d + Math.cos(a) * 2.6 * kx, S.my * TAN * d + Math.sin(a * 1.3) * 1.3, -d + Math.sin(a) * 2.6];
@@ -230,7 +230,7 @@ function renderGL() {
   const D = dragonTex || [stirTex, stirTex, stirTex], bb = bakes[active.length - 1];
   bind(stroke, { uCa: bakes[0].t[0], uGa: bakes[0].t[1], uCb: bb.t[0], uGb: bb.t[1], uStir: stirTex, uDA: D[0], uDB: D[1], uDC: D[2], uSpine: spineTex, uBrush: brush.t[0] });
   const dr = r => dragonTex && r.dragon ? 1 : 0;
-  gl.uniform1f(u.uAsp, asp); gl.uniform1f(u.uOver, OVER); gl.uniform1f(u.uTan, TAN); gl.uniform1f(u.uTime, S.t); gl.uniform1f(u.uMix, m); gl.uniform1f(u.uL, L);
+  gl.uniform1f(u.uAsp, asp); gl.uniform1f(u.uOver, OVER); gl.uniform1f(u.uSize, Math.max(1, .86 / asp) ** -.8); gl.uniform1f(u.uTan, TAN); gl.uniform1f(u.uTime, S.t); gl.uniform1f(u.uMix, m); gl.uniform1f(u.uL, L);
   gl.uniform1f(u.uAwake, S.idx > 6.5 ? 1 : ss(.95, 1.3, S.awake)); gl.uniform1f(u.uSpin, A.spin); gl.uniform1f(u.uTurb, A.turb); gl.uniform1f(u.uFlash, S.flash);
   gl.uniform1f(u.uEyeIn, S.awake < 0 ? 0 : clamp(S.awake / .85)); gl.uniform3fv(u.uEyeFrom, S.eyeFrom); gl.uniform3fv(u.uCam, view.e);
   gl.uniform4fv(u.uPa, A.P); gl.uniform4fv(u.uPb, B.P); gl.uniform2f(u.uDr, dr(A), m > 0 ? dr(B) : 0);
@@ -258,7 +258,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000; last = now; const dt = clamp(raw, .001, .05); S.t += dt;
   // 端末が重ければ解像度だけを落とす（筆数は変えない）
-  if (raw < .2 && ++seen > 30) { slow = mix(slow, raw, .05); if (seen > 90 && slow > .026 && scale > .5) { scale = Math.max(.5, scale * .85); seen = 0; resize(); } }
+  if (raw < .2 && ++seen > 30) { slow = mix(slow, raw, .05); if (seen > 90 && slow > .026 && scale > .6) { scale = Math.max(.6, scale * .85); seen = 0; resize(); } }
 
   if (!S.moved) { S.px = Math.sin(S.t * .5) * .35; S.py = Math.sin(S.t * .37 + 1) * .25; }
   const ox = S.mx, oy = S.my, fo = 1 - Math.exp(-dt * 9); S.mx = mix(S.mx, S.px, fo); S.my = mix(S.my, S.py, fo);
@@ -300,7 +300,6 @@ function frame(now) {
   const q = atWall() ? eyeScreen() : null; show(ui.pin, q ? near(WALL) : 0, null);
   if (q) { ui.pin.style.left = `${(q[0] * .5 + .5) * 100}%`; ui.pin.style.top = `${(.5 - q[1] * .5) * 100}%`; }
   const cur = Math.round(S.idx); ui.bars.forEach((b, i) => b.toggleAttribute('aria-current', i === Math.min(cur, WALL)));
-  document.documentElement.dataset.tone = S.idx > 1.55 && S.idx < 4.5 || S.idx > 5.6 && S.idx < 6.4 ? 'dark' : 'light';
   sound.update({ idx: S.idx, speed: Math.hypot(S.mx - ox, S.my - oy) / dt, hold: S.hold, storm: stormT, t: S.t });
 }
 resize(); wallPose(); addEventListener('resize', () => S.awake < 0 && wallPose());
